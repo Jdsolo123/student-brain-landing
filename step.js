@@ -111,6 +111,7 @@ addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;const on
   if(k==='ArrowDown'||k==='ArrowRight'||k==='PageDown')d=1;else if(k==='ArrowUp'||k==='ArrowLeft'||k==='PageUp')d=-1;
   else if(k===' '&&!onBtn)d=e.shiftKey?-1:1;else if(k==='Home'){e.preventDefault();return to(0)}else if(k==='End'){e.preventDefault();return to(N-1)}
   if(d){e.preventDefault();if(!e.repeat)step(d)}});
+$('.cue').addEventListener('click',e=>{e.preventDefault();step(1)});
 document.querySelectorAll('a[href="#"]').forEach(a=>a.addEventListener('click',e=>e.preventDefault()));   // placeholder until checkout exists
 document.addEventListener('visibilitychange',()=>{if(!moving)return;if(document.hidden)act.v.pause();else act.v.play().catch(()=>{})});
 addEventListener('resize',mark);

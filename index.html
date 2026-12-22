@@ -26,6 +26,13 @@ p{font-size:clamp(18px,1.55vw,23px);line-height:1.4;font-weight:700;margin-top:2
 .hero p{color:#fff}
 .btn{display:inline-block;margin-top:28px;background:var(--ink);color:#fff;font:700 20px/1.2 Gabarito,system-ui,sans-serif;padding:17px 26px;border-radius:12px;text-decoration:none;transition:transform .16s var(--ease)}
 .btn:active{transform:scale(.97)}
+.hero .low{display:flex;align-items:center;gap:22px;margin-top:28px}.hero .btn{margin-top:0}
+/* scroll cue, first page only: a bead drops down a slot */
+.cue{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 6px;color:#fff;font-size:20px;font-weight:700;line-height:1;text-decoration:none}
+.cue i{position:relative;width:18px;height:30px;border:2.5px solid;border-radius:9px}
+.cue i::after{content:"";position:absolute;left:50%;top:4px;width:5px;height:8px;margin-left:-2.5px;border-radius:3px;background:currentColor}
+.js .cue i::after{animation:bead 1.8s cubic-bezier(.5,0,.2,1) infinite}
+@keyframes bead{0%{transform:none;opacity:0}18%{transform:none;opacity:1}65%{transform:translateY(9px);opacity:1}85%,100%{transform:translateY(9px);opacity:0}}
 .end .btn{background:#ffaf14;color:var(--ink)}
 .end .need{font-size:clamp(16px,1.25vw,19px);font-weight:500;margin-top:16px}
 .end small{display:block;font-size:14px;line-height:1.45;font-weight:500;margin-top:28px;max-width:34em;color:#fff}
@@ -42,7 +49,7 @@ p{font-size:clamp(18px,1.55vw,23px);line-height:1.4;font-weight:700;margin-top:2
 /* soft light behind dark copy, soft shade behind white labels, so text never fades into the picture */
 .js .s::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .2s ease-in;background:radial-gradient(48% 95% at var(--wx,14%) 36%,var(--c) 30%,transparent 100%)}
 .js .R::before{--wx:86%}
-.js .w::before{--k:color-mix(in srgb,var(--c) 32%,#000);background:linear-gradient(0deg,var(--k),transparent 26%),radial-gradient(44% 80% at var(--wx,14%) 50%,color-mix(in srgb,var(--k) 60%,transparent) 30%,transparent 100%)}
+.js .w::before{--k:color-mix(in srgb,var(--c) 32%,#000);background:linear-gradient(0deg,var(--k),transparent 30%),radial-gradient(44% 80% at var(--wx,14%) 50%,color-mix(in srgb,var(--k) 60%,transparent) 30%,transparent 100%)}
 .js .hero::before{background:none}
 .js .s.on::before{opacity:.72;transition:opacity .5s ease-out}
 @media (max-aspect-ratio:23/20){.js .w::before{background:linear-gradient(0deg,var(--k),transparent 24%)}.js .s:not(.w)::before{background:linear-gradient(180deg,var(--c) 22%,transparent 46%)}.js .hero::before{background:linear-gradient(180deg,#8c1405 12%,transparent 46%)}}
@@ -86,12 +93,12 @@ p{font-size:clamp(18px,1.55vw,23px);line-height:1.4;font-weight:700;margin-top:2
  h1{font-size:clamp(40px,11.8vw,84px)}h2{font-size:clamp(38px,11.3vw,80px)}p{font-size:clamp(17px,4.6vw,26px);margin-top:12px}
  .name{left:24px;top:max(26px,env(safe-area-inset-top))}
  .low{position:absolute;left:0;right:0;bottom:calc(max(2px,env(safe-area-inset-bottom)) + 58px);text-align:center}
- .low .btn{display:block;margin:0 auto}.end .need{margin-top:10px;font-size:16px}.end small{margin:8px auto 0;font-size:13px;line-height:1.35}
+ .low .btn{display:block;margin:0 auto}.hero .low{flex-direction:column-reverse;align-items:stretch;gap:4px;margin:0}.hero .btn{margin:0}.cue{align-self:center;color:var(--ink)}.end .need{margin-top:10px;font-size:16px}.end small{margin:8px auto 0;font-size:13px;line-height:1.35}
 }
 @media (min-aspect-ratio:4/5) and (max-aspect-ratio:23/20){.s img,.stage video,.stage img{object-position:50% calc(94.5vh - 131.1vw)}h1,h2{font-size:clamp(40px,7.6vh,84px)}p{font-size:clamp(17px,2.4vh,24px);max-width:34em}.copy{padding-top:max(68px,8vh)}.low .btn{max-width:420px}
- .hero .low{bottom:auto;position:static;text-align:left}.hero .low .btn{display:inline-block;margin-top:18px}}
+ .hero .low{bottom:auto;position:static;text-align:left;flex-direction:row;align-items:center;gap:22px;margin-top:18px}.cue{position:absolute;left:0;right:0;bottom:calc(max(2px,env(safe-area-inset-bottom)) + 52px);justify-content:center;width:max-content;margin:auto}}
 @media (max-aspect-ratio:4/5) and (max-height:720px){.copy{padding-top:70px}h1,h2{font-size:clamp(34px,10.6vw,60px)}p{font-size:16px;margin-top:8px}.low .btn{padding:14px 20px}.end .need{font-size:15px;margin-top:8px}.end small{font-size:12px}}
-@media (min-aspect-ratio:23/20) and (max-height:520px){h1{font-size:34px}h2{font-size:32px}p{font-size:16px;margin-top:10px}.btn{margin-top:14px;padding:12px 20px;font-size:17px}.name{top:14px}.end small{font-size:12px;margin-top:10px}.end .need{font-size:15px;margin-top:8px}.copy{top:46%}}
+@media (min-aspect-ratio:23/20) and (max-height:520px){h1{font-size:34px}h2{font-size:32px}p{font-size:16px;margin-top:10px}.btn{margin-top:14px;padding:12px 20px;font-size:17px}.hero .low{margin-top:14px}.hero .btn{margin-top:0}.cue{font-size:17px}.name{top:14px}.end small{font-size:12px;margin-top:10px}.end .need{font-size:15px;margin-top:8px}.copy{top:46%}}
 @media (min-aspect-ratio:23/20) and (max-height:520px){.bars button{font-size:0;height:30px;align-content:end;padding-bottom:7px}}
 @media (min-aspect-ratio:23/20){.js .end::before{background:linear-gradient(0deg,var(--k),transparent 26%),radial-gradient(50% 90% at 88% 55%,color-mix(in srgb,var(--k) 80%,transparent) 45%,transparent 100%)}}
 @media (min-aspect-ratio:4/5) and (max-aspect-ratio:23/20){.end h2{max-width:48%;font-size:min(5.9vw,7.6vh)}.end .low{top:max(68px,8vh);bottom:auto;left:51%;text-align:left}.end .low .btn{display:inline-block;margin:0}.end .low p,.end small{max-width:none;margin-left:0;margin-right:0}.end small{font-size:12px}}
@@ -99,11 +106,11 @@ p{font-size:clamp(18px,1.55vw,23px);line-height:1.4;font-weight:700;margin-top:2
 <main>
 <div class="name">Student Brain</div>
 <div class="stage" aria-hidden="true"><div class="pan"></div></div>
-<section class="s L hero w" style="--c:#ff5131;background:#ff5131"><picture><source media="(max-aspect-ratio:23/20)" srcset="media/m0.webp"><img src="media/d0.webp" alt="A cream alarm clock with gold bells on a red set"></picture><div class="copy"><div><h1>Never miss a deadline again.</h1><p>Your AI, plugged into your classes, inbox, calendar and internship hunt. Nothing sends without your OK.</p><div class="low"><a class="btn" href="#">Get your Second Brain</a></div></div></div></section>
-<section class="s R" style="--c:#ffaf14;background:#ffaf14"><picture><source media="(max-aspect-ratio:23/20)" srcset="media/m1.webp"><img src="media/d1.webp" alt="A blue envelope with an interview invite sliding out" loading="lazy"></picture><div class="copy"><div><h2>Finds the email that matters.</h2><p>Your inbox, scanned before you open it.</p></div></div></section>
+<section class="s L hero w" style="--c:#ff5131;background:#ff5131"><picture><source media="(max-aspect-ratio:23/20)" srcset="media/m0.webp"><img src="media/d0.webp" alt="A cream alarm clock with gold bells on a red set"></picture><div class="copy"><div><h1>Never miss a deadline again.</h1><p>Your AI, plugged into your classes, inbox, calendar and internship hunt. Nothing sends without your OK.</p><div class="low"><a class="btn" href="#">Get your Second Brain</a><a class="cue" href="#next"><i></i>Scroll</a></div></div></div></section>
+<section id="next" class="s R" style="--c:#ffaf14;background:#ffaf14"><picture><source media="(max-aspect-ratio:23/20)" srcset="media/m1.webp"><img src="media/d1.webp" alt="A blue envelope with an interview invite sliding out" loading="lazy"></picture><div class="copy"><div><h2>Finds the email that matters.</h2><p>Your inbox, scanned before you open it.</p></div></div></section>
 <section class="s L w" style="--c:#623cff;background:#623cff"><picture><source media="(max-aspect-ratio:23/20)" srcset="media/m2.webp"><img src="media/d2.webp" alt="A syllabus on a clipboard with date tags popping off" loading="lazy"></picture><div class="copy"><div><h2>Every date, pulled out for you.</h2><p>Drop in a syllabus. Exams and due dates come out.</p></div></div></section>
 <section class="s R" style="--c:#ff81a6;background:#ff81a6"><picture><source media="(max-aspect-ratio:23/20)" srcset="media/m3.webp"><img src="media/d3.webp" alt="A black week board with coloured class blocks" loading="lazy"></picture><div class="copy"><div><h2>See the whole week coming.</h2><p>Every class on one board, before it sneaks up.</p></div></div></section>
-<section class="s L" style="--c:#00bb84;background:#00bb84"><picture><source media="(max-aspect-ratio:23/20)" srcset="media/m4.webp"><img src="media/d4.webp" alt="A film canister unrolling a strip of lecture frames, with a notes ready tag" loading="lazy"></picture><div class="copy"><div><h2>Watches your lectures for you.</h2><p>Give it a recording. Get notes you can study from.</p></div></div></section>
+<section class="s L" style="--c:#00bb84;background:#00bb84"><picture><source media="(max-aspect-ratio:23/20)" srcset="media/m4.webp"><img src="media/d4.webp" alt="A film canister unrolling a strip of lecture frames, with a notes ready tag" loading="lazy"></picture><div class="copy"><div><h2>Watches your lectures with you.</h2><p>Give it a recording. Get notes you can study from.</p></div></div></section>
 <section class="s R" style="--c:#ff7900;background:#ff7900"><picture><source media="(max-aspect-ratio:23/20)" srcset="media/m5.webp"><img src="media/d5.webp" alt="A flip card on a brass frame asking a physics question, with a green check" loading="lazy"></picture><div class="copy"><div><h2>Tests you before the exam does.</h2><p>A short quiz every week, built from your own notes.</p></div></div></section>
 <section class="s L w" style="--c:#414df4;background:#414df4"><picture><source media="(max-aspect-ratio:23/20)" srcset="media/m6.webp"><img src="media/d6.webp" alt="A small computer with colourful keys and a drafted email to a professor" loading="lazy"></picture><div class="copy"><div><h2>Drafted before you overthink it.</h2><p>Office hours, extensions, awkward questions. You read it, you hit send.</p></div></div></section>
 <section class="s R" style="--c:#ff9e7b;background:#ff9e7b"><picture><source media="(max-aspect-ratio:23/20)" srcset="media/m7.webp"><img src="media/d7.webp" alt="A leather briefcase holding three columns of application cards" loading="lazy"></picture><div class="copy"><div><h2>Every job, tracked to the interview.</h2><p>Saved, applied, interview. All in one place.</p></div></div></section>
