@@ -3,13 +3,15 @@
 const {A,STOP,IN,LB,INK,GROUPS}=DATA,N=STOP.length,FPS=60,BACK=22;
 const $=s=>document.querySelector(s),root=document.documentElement;
 if(!root.classList.contains('js'))return;   // reduced motion: plain stacked page
-const S=[...document.querySelectorAll('.s')],pan=$('.pan'),name=$('.name'),live=$('.sr'),shelf=$('.shelf'),bars=$('.bars'),mq=matchMedia('(max-aspect-ratio:23/20)');
+const S=[...document.querySelectorAll('.s')],NS=S.length,pan=$('.pan'),name=$('.name'),live=$('.sr'),shelf=$('.shelf'),bars=$('.bars'),mq=matchMedia('(max-aspect-ratio:23/20)');
 
 GROUPS.forEach(([g,a,b])=>{
   const d=document.createElement('div'),l=document.createElement('span'),r=document.createElement('p');l.textContent=g;d.append(l,r);shelf.append(d);
-  for(let i=a;i<b;i++){const x=document.createElement('button');x.type='button';x.title=LB[i];x.setAttribute('aria-label',LB[i]);x.style.setProperty('--i',i);x.onclick=()=>to(i);r.append(x)}
-  const x=document.createElement('button');x.type='button';x.innerHTML='<i></i><b></b>'+g;x.onclick=()=>to(a);bars.append(x)});
+  for(let i=a;i<b;i++){const x=document.createElement('button');x.type='button';x.title=LB[i];x.setAttribute('aria-label',LB[i]);x.style.setProperty('--i',i);x.onclick=()=>to(sec(i));r.append(x)}
+  const x=document.createElement('button');x.type='button';x.innerHTML='<i></i><b></b>'+g;x.onclick=()=>to(sec(a));bars.append(x)});
 const chips=[...shelf.querySelectorAll('button')],segs=[...bars.children];
+const film=k=>S[k]&&S[k].dataset.film!==undefined?+S[k].dataset.film:-1,sec=f=>S.findIndex(s=>s.dataset.film!==undefined&&+s.dataset.film===f),plain=k=>film(k)<0;
+const near=f=>{for(let k=0;k<NS;k++)if(film(k)>=f)return film(k);return N-1};   // film frame shown behind a plain section
 
 let cur=0,shown=-1,act=null,moving=false,raf=0,fr=-1,fat=0,tok=0,wait=0,lite=!!(navigator.connection&&navigator.connection.saveData),kind='',clips=new Map();
 const start=i=>i?STOP[i-1]:A;
@@ -22,17 +24,18 @@ const pace=(L,d,o)=>{const{K,h}=ease(L,d),u=Math.min(1,Math.max(0,(o-h)/K));retu
 const span=i=>STOP[i]-start(i),pos=()=>!act?A:act.still?STOP[act.i]:act.d>0?start(act.i)+at(span(act.i),1,act.v.currentTime*FPS):STOP[act.i]-at(span(act.i),-1,act.v.currentTime*FPS);
 const rest=()=>act&&!moving?(act.d<0?act.i-1:act.i):-1;
 
-function show(i){if(i===shown)return;shown=i;S.forEach((s,k)=>{const on=k===i;
+function show(f,secIdx){const i=secIdx===undefined?sec(f):secIdx;if(i===shown)return;shown=i;S.forEach((s,k)=>{const on=k===i;
    if(on&&!s.classList.contains('on')){s.classList.add('pre');s.offsetWidth;s.classList.remove('pre')}
    s.classList.toggle('on',on);s.inert=!on});
-  if(i>=0){shelf.classList.toggle('last',i===N-1);name.style.color=INK[i]==='w'?'#fff':'#17130f';shelf.style.color=bars.style.color=i&&INK[i]==='w'?'#fff':'#17130f';live.textContent=S[i].querySelector('h1,h2').textContent}}
-function mark(){chips.forEach((b,k)=>b.setAttribute('aria-current',k===cur));
-  GROUPS.forEach(([,a,b],k)=>{segs[k].setAttribute('aria-current',cur>=a&&cur<b);segs[k].style.setProperty('--v',Math.min(1,Math.max(0,(cur-a+1)/(b-a))))});
+  if(i>=0){const fi=plain(i)?-1:film(i),w=fi>=0&&INK[fi]==='w';shelf.classList.toggle('last',i===NS-1);name.style.color=w?'#fff':'#17130f';shelf.style.color=bars.style.color=fi>0&&w?'#fff':'#17130f';live.textContent=S[i].querySelector('h1,h2').textContent}
+  if(i>=0&&plain(i))S[i].scrollTop=0}
+function mark(){const cf=plain(cur)?near(film(cur-1)+1):film(cur);chips.forEach((b,k)=>b.setAttribute('aria-current',!plain(cur)&&k===cf));
+  GROUPS.forEach(([,a,b],k)=>{segs[k].setAttribute('aria-current',cf>=a&&cf<b);segs[k].style.setProperty('--v',Math.min(1,Math.max(0,(cf-a+1)/(b-a))))});
   // picture box on whole screen pixels, so clip and still land on the very same spot
   const q=devicePixelRatio||1,px=x=>Math.round(x*q)/q,[w,h]=kind==='m'?[1080,1876]:[1920,1080],pw=pan.offsetWidth,ph=pan.offsetHeight,z=Math.max(pw/w,ph/h),fw=px(w*z+.5/q),fh=px(h*z+.5/q);
   for(const[k,x]of[['w',fw],['h',fh],['l',px((pw-fw)/2)],['t',px((ph-fh)*.22)]])pan.style.setProperty('--f'+k,x+'px');
-  const sl=Math.max(0,innerHeight*16/9-innerWidth),e=Math.min(innerHeight*.1,sl);pan.style.transform=sl?`translateX(${px(cur%2?-e:e-sl)}px)`:'';
-  pan.style.setProperty('--cx',kind==='m'?'50%':cur%2?'29%':'73%')}
+  const sl=Math.max(0,innerHeight*16/9-innerWidth),e=Math.min(innerHeight*.1,sl);pan.style.transform=sl?`translateX(${px(cf%2?-e:e-sl)}px)`:'';
+  pan.style.setProperty('--cx',kind==='m'?'50%':cf%2?'29%':'73%')}
 
 // ---- clips, loaded one ahead ----
 function clip(i,d){if(i<0||i>=N||(d<0&&!i))return null;const k=i+(d>0?'f':'r');let v=clips.get(k);if(v)return v;
@@ -49,7 +52,7 @@ function warm(at){if(lite)return;const me=++wait;
 
 function stack(el,how){clips.forEach(v=>{if(v!==el)v.className=act&&v===act.v?'under':''});el.className=how?'up '+(how===true?'cut':how):'up'}
 function stay(i,cut){++tok;moving=false;cancelAnimationFrame(raf);if(act&&act.v.pause&&cut!=='soft')act.v.pause();   // soft: the clip rolls out its last frames under the fade
-  const m=pic(i),me=tok,go=()=>{if(me!==tok)return;stack(m,cut);act={i,d:1,still:true,v:m};show(i);warm(i)};(m.decode?m.decode():Promise.resolve()).then(go,go)}
+  const m=pic(i),me=tok,go=()=>{if(me!==tok)return;stack(m,cut);act={i,d:1,still:true,v:m};show(i,plain(cur)&&film(cur-1)===i?cur:undefined);warm(i)};(m.decode?m.decode():Promise.resolve()).then(go,go)}
 function play(i,d,t,cut){const v=clip(i,d),me=++tok;pic(cur);if(lite||!v||v.error)return stay(cur,true);
   cancelAnimationFrame(raf);if(act&&act.v!==v&&act.v.pause)act.v.pause();
   // start only with enough of the clip in hand; after a second without it, open the finished scene instead
@@ -64,34 +67,41 @@ function play(i,d,t,cut){const v=clip(i,d),me=++tok;pic(cur);if(lite||!v||v.erro
   v.addEventListener('error',()=>me===tok&&!set&&stay(cur,true),{once:true});
   if(v.readyState<3)v.play().catch(e=>{if(e.name==='NotAllowedError'&&me===tok){lite=true;stay(cur,true)}})}   // iPhone only loads a clip once it is asked to play
 // a second flick while a clip runs: finish it at double speed, then go on
-function speed(){if(!act||!act.v.play)return;const{i,d,v}=act,on=d>0?cur>i:cur<i-1;
+function speed(){if(!act||!act.v.play)return;const{i,d,v}=act,fc=plain(cur)?i:film(cur),on=d>0?fc>i:fc<i-1;
   const r=on?Math.min(4,Math.round((d>0?2:1)/Math.max(.2,pace(span(i),d,v.currentTime*FPS))*2)/2):1;if(v.playbackRate!==r)v.playbackRate=r}   // no slowing down when another jump is waiting
 function tick(){if(!moving)return;const f=pos(),{i,d,v}=act,end=d>0?i:i-1,go=end!==cur;speed();
-  show(!go&&(d>0?f>=IN[i]:f<=STOP[i-1]+BACK)?cur:-1);
+  show(!go&&(d>0?f>=IN[i]:f<=STOP[i-1]+BACK)?film(cur):-1);
   if(v.ended||Math.abs(f-STOP[end])<=(go?1.5:.25)&&v.currentTime>.1){if(!go)return stay(cur,'soft');moving=false;return route()}   // settled: fade to the sharp still
   // network ran dry mid jump: cut to the finished scene instead of freezing
   const n=performance.now();if(f!==fr||document.hidden){fr=f;fat=n}else if(n-fat>900)return stay(cur,true);
   raf=requestAnimationFrame(tick)}
-function route(){const at=rest();
-  if(at>=0){if(cur===at)return show(cur);
-    if(cur===at+1)return play(cur,1,0);
-    if(cur===at-1)return play(at,-1,0);
+function hold(f){++tok;moving=false;cancelAnimationFrame(raf);if(act&&act.v.pause)act.v.pause();
+  const m=pic(f),me=tok,go=()=>{if(me!==tok)return;stack(m,true);act={i:f,d:1,still:true,v:m};show(-1,cur);warm(f)};(m.decode?m.decode():Promise.resolve()).then(go,go)}
+function route(){if(plain(cur))return hold(near(Math.max(0,film(cur-1))));
+  if(act&&act.still&&shown>=0&&plain(shown)){const f=film(cur);if(act.i===f)return stay(f,true)}
+  const at=rest();
+  if(at>=0){const c=film(cur);if(c===at)return show(at);
+    if(c===at+1)return play(c,1,0);
+    if(c===at-1)return play(at,-1,0);
     return jump()}
   if(!act)return jump();
   const{i,d}=act,end=d>0?i:i-1,from=d>0?i-1:i,f=pos();
-  if(cur===end||cur===end+d)return speed();                         // keep going
-  if(cur===from&&clips.has(i+(d>0?'r':'f'))){                       // changed their mind: turn round on the spot
+  const c=film(cur);if(c===end||c===end+d)return speed();                         // keep going
+  if(c===from&&clips.has(i+(d>0?'r':'f'))){                       // changed their mind: turn round on the spot
     return play(i,-d,d>0?when(span(i),-1,STOP[i]-f):when(span(i),1,f-start(i)))}
   jump()}
 // far away: open straight onto the scene as its object lands
-function jump(){play(cur,1,when(span(cur),1,(cur?IN[cur]+5:IN[0])-start(cur)),true)}
-function to(i){i=Math.min(N-1,Math.max(0,i));if(i===cur)return false;cur=i;mark();show(-1);route();return true}
+function jump(){const c=film(cur);play(c,1,when(span(c),1,(c?IN[c]+5:IN[0])-start(c)),true)}
+function to(i){i=Math.min(NS-1,Math.max(0,i));if(i===cur)return false;cur=i;mark();show(-1);route();return true}
 const step=d=>to(cur+d);
 
 // one flick = one step. A trackpad keeps sending events for up to a second after the fingers lift: those are the same flick.
 // A new flick shows as a real pause, a turn, or speed climbing well clear of the lowest recent speed twice in a row.
 let wt=-1e9,last=[],sum=0,fired=false,wd=0,ft=-1e9,up=0;
+function faqScroll(dy){if(!plain(cur)||shown!==cur)return false;const f=S[cur],top=f.scrollTop,max=f.scrollHeight-f.clientHeight;
+  if(max<=1)return false;if(dy>0&&top<max-1||dy<0&&top>1){f.scrollTop=top+dy;return true}return false}
 addEventListener('wheel',e=>{if(e.ctrlKey)return;e.preventDefault();
+  {const dy=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?innerHeight:1);if(faqScroll(dy))return}
   if(Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
   const now=e.timeStamp,dy=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?innerHeight:1),a=Math.abs(dy),s=Math.sign(dy);if(!a)return;
   const gap=now-wt,prev=last[last.length-1],notch=a>=80&&Math.abs(a-prev)<1;
@@ -104,12 +114,14 @@ addEventListener('wheel',e=>{if(e.ctrlKey)return;e.preventDefault();
 },{passive:false});
 let ty=null,tx=0;
 addEventListener('touchstart',e=>{ty=e.touches.length===1&&(!window.visualViewport||visualViewport.scale<1.05)?e.touches[0].clientY:null;tx=e.touches[0].clientX},{passive:true});
-addEventListener('touchmove',e=>{if(ty===null||e.touches.length>1)return;if(e.cancelable)e.preventDefault();
+addEventListener('touchmove',e=>{if(ty===null||e.touches.length>1)return;
+  if(plain(cur)&&shown===cur){const f=S[cur],max=f.scrollHeight-f.clientHeight,dy=ty-e.touches[0].clientY;if(max>1&&(dy>0&&f.scrollTop<max-1||dy<0&&f.scrollTop>1)){if(e.cancelable)e.preventDefault();f.scrollTop+=dy;ty=e.touches[0].clientY;return}}
+  if(e.cancelable)e.preventDefault();
   const y=ty-e.touches[0].clientY,x=tx-e.touches[0].clientX;if(Math.abs(y)>32&&Math.abs(y)>Math.abs(x)){ty=null;step(Math.sign(y))}},{passive:false});
-addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;const onBtn=e.target.closest&&e.target.closest('a,button');
+addEventListener('keydown',e=>{if(e.altKey||e.ctrlKey||e.metaKey)return;const onBtn=e.target.closest&&e.target.closest('a,button,summary');
   const k=e.key;let d=0;
   if(k==='ArrowDown'||k==='ArrowRight'||k==='PageDown')d=1;else if(k==='ArrowUp'||k==='ArrowLeft'||k==='PageUp')d=-1;
-  else if(k===' '&&!onBtn)d=e.shiftKey?-1:1;else if(k==='Home'){e.preventDefault();return to(0)}else if(k==='End'){e.preventDefault();return to(N-1)}
+  else if(k===' '&&!onBtn)d=e.shiftKey?-1:1;else if(k==='Home'){e.preventDefault();return to(0)}else if(k==='End'){e.preventDefault();return to(NS-1)}
   if(d){e.preventDefault();if(!e.repeat)step(d)}});
 $('.cue').addEventListener('click',e=>{e.preventDefault();step(1)});
 document.querySelectorAll('a[href="#"]').forEach(a=>a.addEventListener('click',e=>e.preventDefault()));   // placeholder until checkout exists
@@ -118,7 +130,7 @@ addEventListener('resize',mark);
 
 // one device's film only; keep the place if the window flips shape
 function setup(){const k=mq.matches?'m':'d';if(k===kind)return;const first=!kind;kind=k;moving=false;++tok;act=null;clips.forEach((v,x)=>drop(x,v));mark();
-  if(first){const m=pic(0);m.className='under';play(0,1,0)}else stay(cur)}
+  if(first){const m=pic(0);m.className='under';play(0,1,0)}else if(plain(cur))hold(near(Math.max(0,film(cur-1))));else stay(film(cur))}
 mq.addEventListener('change',setup);
 window.__brain={get s(){return{cur,shown,moving,lite,kind,clip:act?act.i+(act.still?'s':act.d>0?'f':'r'):'',f:act?+pos().toFixed(1):-1,n:clips.size}},to};
 setup();
