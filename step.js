@@ -13,7 +13,7 @@ const chips=[...shelf.querySelectorAll('button')],segs=[...bars.children];
 const film=k=>S[k]&&S[k].dataset.film!==undefined?+S[k].dataset.film:-1,sec=f=>S.findIndex(s=>s.dataset.film!==undefined&&+s.dataset.film===f),plain=k=>film(k)<0;
 const near=f=>{for(let k=0;k<NS;k++)if(film(k)>=f)return film(k);return N-1};   // film frame shown behind a plain section
 
-let cur=0,shown=-1,act=null,moving=false,raf=0,fr=-1,fat=0,tok=0,wait=0,lite=!!(navigator.connection&&navigator.connection.saveData),kind='',clips=new Map();
+let cur=0,shown=-1,act=null,moving=false,raf=0,fr=-1,fat=0,tok=0,wait=0,lite=!!(navigator.connection&&navigator.connection.saveData),held=false,kind='',clips=new Map();
 const start=i=>i?STOP[i-1]:A;
 // Clips slow down to a standstill over their last frames (src/ease.py, same maths). at(L,d,o): film frames covered after o clip frames; when(L,d,x): the reverse
 const ease=(L,d)=>{const K=d>0?Math.min(54,L-L%2):40+L%2;return{K,h:d>0?L-K/2:(L-K)/2,m:d>0?1:2}};
@@ -38,11 +38,14 @@ function mark(){const cf=plain(cur)?near(film(cur-1)+1):film(cur);chips.forEach(
   pan.style.setProperty('--cx',kind==='m'?'50%':cf%2?'29%':'73%')}
 
 // ---- clips, loaded one ahead ----
-function clip(i,d){if(i<0||i>=N||(d<0&&!i))return null;const k=i+(d>0?'f':'r');let v=clips.get(k);if(v)return v;
+function clip(i,d){if(lite||i<0||i>=N||(d<0&&!i))return null;const k=i+(d>0?'f':'r');let v=clips.get(k);if(v)return v;
   v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.disablePictureInPicture=true;v.disableRemotePlayback=true;
   v.src=`media/${kind}${k}.mp4`;clips.set(k,v);pan.append(v);v.load();return v}
 function pic(i){const k='s'+i;let m=clips.get(k);if(!m){m=new Image();m.alt='';m.src=`media/${kind}${i}.webp`;clips.set(k,m);pan.append(m);if(m.decode)m.decode().catch(()=>{})}return m}
 function drop(k,v){if(v.src&&v.pause){v.pause();v.removeAttribute('src');v.load()}v.remove();clips.delete(k)}
+function shed(){[...clips].forEach(([k,v])=>{if(v.pause)drop(k,v)});pan.classList.add('lite')}
+// iPhone said no to autoplay: show the stills only, and try again on the next tap
+function refuse(){lite=held=true;shed();stay(cur,true)}
 function warm(at){if(lite)return;const me=++wait;
   clips.forEach((v,k)=>{const i=parseInt(k.replace('s',''));if((i<at-1||i>at+2)&&v!==act.v)drop(k,v)});
   if(at<N-1)pic(at+1);if(at)pic(at-1);
@@ -50,7 +53,7 @@ function warm(at){if(lite)return;const me=++wait;
   (function next(){if(me!==wait||!q.length)return;const v=clip(...q.shift());if(!v||v.readyState>3)return next();
     let done=0;const go=()=>{if(!done){done=1;next()}};v.addEventListener('canplaythrough',go,{once:true});v.addEventListener('error',go,{once:true});setTimeout(go,6000)})()}
 
-function stack(el,how){clips.forEach(v=>{if(v!==el)v.className=act&&v===act.v?'under':''});el.className=how?'up '+(how===true?'cut':how):'up'}
+function stack(el,how){if(lite&&el.pause)el=pic(film(cur)<0?near(Math.max(0,film(cur-1))):film(cur));clips.forEach(v=>{if(v!==el)v.className=act&&v===act.v?'under':''});el.className=how?'up '+(how===true?'cut':how):'up'}
 function stay(i,cut){++tok;moving=false;cancelAnimationFrame(raf);if(act&&act.v.pause&&cut!=='soft')act.v.pause();   // soft: the clip rolls out its last frames under the fade
   const m=pic(i),me=tok,go=()=>{if(me!==tok)return;stack(m,cut);act={i,d:1,still:true,v:m};show(i,plain(cur)&&film(cur-1)===i?cur:undefined);warm(i)};(m.decode?m.decode():Promise.resolve()).then(go,go)}
 function play(i,d,t,cut){const v=clip(i,d),me=++tok;pic(cur);if(lite||!v||v.error)return stay(cur,true);
@@ -61,11 +64,11 @@ function play(i,d,t,cut){const v=clip(i,d),me=++tok;pic(cur);if(lite||!v||v.erro
   const ready=()=>{if(!set&&me===tok&&!seeking&&(v.readyState>3||end()>.6&&v.readyState>1))go()};
   const go=()=>{if(set||me!==tok)return;if(Math.abs(v.currentTime-t)>.03){seeking=true;v.pause();v.addEventListener('seeked',()=>{seeking=false;run()},{once:true});v.currentTime=t}else run()};
   const run=()=>{if(set||me!==tok)return;set=true;clearTimeout(late);stack(v,cut);act={i,d,v};moving=true;fr=-1;speed();tick();
-    v.play().catch(e=>{if(e.name==='NotAllowedError'){lite=true;stay(cur,true)}})};
+    v.play().catch(e=>{if(e.name==='NotAllowedError')refuse();else if(e.name!=='AbortError'&&me===tok&&v.paused)stay(cur,true)})};
   ready();if(set||seeking)return;
   for(const e of['canplaythrough','canplay','progress'])v.addEventListener(e,ready);
   v.addEventListener('error',()=>me===tok&&!set&&stay(cur,true),{once:true});
-  if(v.readyState<3)v.play().catch(e=>{if(e.name==='NotAllowedError'&&me===tok){lite=true;stay(cur,true)}})}   // iPhone only loads a clip once it is asked to play
+  if(v.readyState<3)v.play().catch(e=>{if(e.name==='NotAllowedError'&&me===tok)refuse();else if(e.name!=='AbortError'&&me===tok&&!set&&v.paused)stay(cur,true)})}   // iPhone only loads a clip once it is asked to play
 // a second flick while a clip runs: finish it at double speed, then go on
 function speed(){if(!act||!act.v.play)return;const{i,d,v}=act,fc=plain(cur)?i:film(cur),on=d>0?fc>i:fc<i-1;
   const r=on?Math.min(4,Math.round((d>0?2:1)/Math.max(.2,pace(span(i),d,v.currentTime*FPS))*2)/2):1;if(v.playbackRate!==r)v.playbackRate=r}   // no slowing down when another jump is waiting
@@ -73,7 +76,7 @@ function tick(){if(!moving)return;const f=pos(),{i,d,v}=act,end=d>0?i:i-1,go=end
   show(!go&&(d>0?f>=IN[i]:f<=STOP[i-1]+BACK)?film(cur):-1);
   if(v.ended||Math.abs(f-STOP[end])<=(go?1.5:.25)&&v.currentTime>.1){if(!go)return stay(cur,'soft');moving=false;return route()}   // settled: fade to the sharp still
   // network ran dry mid jump: cut to the finished scene instead of freezing
-  const n=performance.now();if(f!==fr||document.hidden){fr=f;fat=n}else if(n-fat>900)return stay(cur,true);
+  const n=performance.now();if(f!==fr||document.hidden){fr=f;fat=n}else if(n-fat>900){if(v.paused&&v.currentTime<.05)return refuse();return stay(cur,true)}
   raf=requestAnimationFrame(tick)}
 function hold(f){++tok;moving=false;cancelAnimationFrame(raf);if(act&&act.v.pause)act.v.pause();
   const m=pic(f),me=tok,go=()=>{if(me!==tok)return;stack(m,true);act={i:f,d:1,still:true,v:m};show(-1,cur);warm(f)};(m.decode?m.decode():Promise.resolve()).then(go,go)}
@@ -127,6 +130,16 @@ $('.cue').addEventListener('click',e=>{e.preventDefault();step(1)});
 document.querySelectorAll('a[href="#"]').forEach(a=>a.addEventListener('click',e=>e.preventDefault()));   // placeholder until checkout exists
 document.addEventListener('visibilitychange',()=>{if(!moving)return;if(document.hidden)act.v.pause();else act.v.play().catch(()=>{})});
 addEventListener('resize',mark);
+// after iPhone blocked autoplay, the first tap/swipe tries one muted play inside the gesture; if it works, clips come back on later jumps
+let waking=0;
+function wake(){if(!held||waking)return;waking=1;lite=false;pan.classList.remove('lite');
+  const f=plain(cur)?near(Math.max(0,film(cur-1))):film(cur),v=clip(Math.min(N-1,f+(f<N-1?1:0)),f<N-1?1:-1)||clip(0,1);
+  const no=()=>{waking=0;lite=true;shed()};
+  if(!v)return no();
+  let p;try{p=v.play()}catch(e){return no()}
+  if(!p||!p.then){v.pause();held=false;waking=0;return}
+  p.then(()=>{v.pause();held=false;waking=0;warm(f)},no)}
+for(const t of['touchend','pointerup','click','keydown'])addEventListener(t,wake,{passive:true,capture:true});
 
 // one device's film only; keep the place if the window flips shape
 function setup(){const k=mq.matches?'m':'d';if(k===kind)return;const first=!kind;kind=k;moving=false;++tok;act=null;clips.forEach((v,x)=>drop(x,v));mark();

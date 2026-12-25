@@ -68,6 +68,10 @@ p{font-size:clamp(18px,1.55vw,23px);line-height:1.4;font-weight:700;margin-top:2
 .stage .pan{position:absolute;top:0;left:0;height:100%;width:var(--W);transition:transform 1.5s cubic-bezier(.6,0,.2,1)}
 .stage video,.stage img{position:absolute;left:var(--fl,0);top:var(--ft,0);width:var(--fw,100%);height:var(--fh,100%);max-width:none;object-fit:fill;visibility:hidden}
 .stage .under{visibility:visible;z-index:1}.stage .up{visibility:visible;z-index:2}
+/* iPhone draws its own gray play button on a clip it would not autoplay: never show it */
+.pan video::-webkit-media-controls-start-playback-button{display:none!important;-webkit-appearance:none}
+.pan video::-webkit-media-controls,.pan video::-webkit-media-controls-enclosure{display:none!important}
+.pan.lite video{display:none!important}
 /* long jump: the next studio opens from under its object, like the colour floods in the film */
 .stage .cut{animation:cut .62s cubic-bezier(.45,0,.2,1) both}
 /* at rest: clip melts into the full quality still */
